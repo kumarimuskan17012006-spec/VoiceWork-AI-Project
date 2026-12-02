@@ -1,0 +1,6 @@
+{
+  "name": "VoiceWork AI",
+  "description": "Illiterate-friendly voice-first JobFinder app supporting Hindi and 22 Indian languages with Gemini AI voice registration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

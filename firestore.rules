@@ -1,0 +1,148 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Standalone validation blueprint for VoiceProfile (enforced on create and update)
+    function isValidVoiceProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.role is string &&
+             data.role in ['worker', 'employer'] &&
+             data.languageCode is string &&
+             data.languageCode.size() >= 2 && data.languageCode.size() <= 10 &&
+             data.languageCode.matches('^[a-zA-Z\\-]+$') &&
+             data.fullName is string &&
+             data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.village is string &&
+             data.village.size() >= 1 && data.village.size() <= 120 &&
+             data.phoneNumber is string &&
+             data.phoneNumber.size() >= 4 && data.phoneNumber.size() <= 24 &&
+             data.skills is string &&
+             data.skills.size() >= 1 && data.skills.size() <= 250 &&
+             data.availability is string &&
+             data.availability.size() >= 1 && data.availability.size() <= 120 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // Standalone validation blueprint for JobListing (enforced on create and update)
+    function isValidJobListing(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.employerName is string &&
+             data.employerName.size() >= 1 && data.employerName.size() <= 100 &&
+             data.village is string &&
+             data.village.size() >= 1 && data.village.size() <= 120 &&
+             data.dailyWage is string &&
+             data.dailyWage.size() >= 1 && data.dailyWage.size() <= 60 &&
+             data.contactPhone is string &&
+             data.contactPhone.size() >= 4 && data.contactPhone.size() <= 24 &&
+             data.description is string &&
+             data.description.size() >= 1 && data.description.size() <= 300 &&
+             data.languageCode is string &&
+             data.languageCode.size() >= 2 && data.languageCode.size() <= 10 &&
+             data.languageCode.matches('^[a-zA-Z\\-]+$') &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // Per-user isolated voice & mobile registration profiles (PII protected strictly to owner)
+    match /users/{userId}/profiles/{profileId} {
+      allow get: if isOwner(userId) && isValidId(profileId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'role', 'languageCode', 'fullName',
+                         'village', 'phoneNumber', 'skills', 'availability',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'role', 'languageCode', 'fullName',
+                         'village', 'phoneNumber', 'skills', 'availability',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidVoiceProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       isValidVoiceProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'role', 'languageCode', 'fullName', 'village',
+                         'phoneNumber', 'skills', 'availability', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(profileId);
+    }
+
+    // Per-user isolated employer job listings
+    match /users/{userId}/jobs/{jobId} {
+      allow get: if isOwner(userId) && isValidId(jobId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(jobId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'employerName', 'village',
+                         'dailyWage', 'contactPhone', 'description',
+                         'languageCode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'employerName', 'village',
+                         'dailyWage', 'contactPhone', 'description',
+                         'languageCode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidJobListing(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(jobId) &&
+                       isValidJobListing(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'employerName', 'village', 'dailyWage',
+                         'contactPhone', 'description', 'languageCode', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(jobId);
+    }
+  }
+}

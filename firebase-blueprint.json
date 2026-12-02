@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "VoiceProfile": {
+      "title": "VoiceProfile",
+      "description": "A confirmed worker or employer profile registered via voice or mobile number in VoiceWork AI.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the profile owner."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["worker", "employer"],
+          "description": "Whether the registered person is seeking work (worker) or hiring (employer)."
+        },
+        "languageCode": {
+          "type": "string",
+          "description": "Detected ISO language code (hi, bho, en; extensible to 22 scheduled Indian languages)."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Spoken or entered full name of the user."
+        },
+        "village": {
+          "type": "string",
+          "description": "Spoken or entered village, town, or location."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Spoken or entered contact mobile number."
+        },
+        "skills": {
+          "type": "string",
+          "description": "Spoken or entered work skills or hiring needs."
+        },
+        "availability": {
+          "type": "string",
+          "description": "Spoken or entered work availability or timing."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() upon profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() upon profile creation or update."
+        }
+      },
+      "required": [
+        "userId",
+        "role",
+        "languageCode",
+        "fullName",
+        "village",
+        "phoneNumber",
+        "skills",
+        "availability",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobListing": {
+      "title": "JobListing",
+      "description": "A local work opportunity posted by an employer for voice job search.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the employer who posted the job."
+        },
+        "title": {
+          "type": "string",
+          "description": "Job title or work category (e.g., Electrician, Mason, Farm Helper)."
+        },
+        "employerName": {
+          "type": "string",
+          "description": "Name of the employer or contractor."
+        },
+        "village": {
+          "type": "string",
+          "description": "Village, town, or area where work is located."
+        },
+        "dailyWage": {
+          "type": "string",
+          "description": "Expected daily or monthly pay (e.g., ₹600/दिन)."
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "Contact mobile number for the job."
+        },
+        "description": {
+          "type": "string",
+          "description": "Short work details and timing."
+        },
+        "languageCode": {
+          "type": "string",
+          "description": "Language code of the listing (hi, bho, en)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "employerName",
+        "village",
+        "dailyWage",
+        "contactPhone",
+        "description",
+        "languageCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/VoiceProfile"
+      },
+      "description": "Per-user isolated collection storing confirmed worker and employer profiles."
+    },
+    "/users/{userId}/jobs/{jobId}": {
+      "schema": {
+        "$ref": "#/entities/JobListing"
+      },
+      "description": "Per-user isolated collection storing employer-posted job listings."
+    }
+  }
+}
